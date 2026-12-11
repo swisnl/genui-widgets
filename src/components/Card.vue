@@ -76,6 +76,7 @@
 
 .genui-card {
     width: 100%;
+    max-width: 100%;
     box-shadow: 0 apprem.rem(.25) apprem.rem(.5) 0 #0000001A;
     overflow: hidden;
 }
