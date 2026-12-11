@@ -71,6 +71,7 @@
     margin: 0;
     line-height: 1.25;
     color: var(--genui-text-primary);
+    overflow-wrap: anywhere;
 }
 
 .genui-title--truncate {
