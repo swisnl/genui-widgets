@@ -2,7 +2,7 @@
 
 All notable changes to `genui-widgets` will be documented in this file.
 
-## Unreleased
+## 1.2.2
 
 ### Changed
 - Jinja templates can read own properties and the standard string, array, number, date, map and set members. Inherited members of other objects, such as methods and getters of class instances, resolve to `undefined`

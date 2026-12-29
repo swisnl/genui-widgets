@@ -1,6 +1,6 @@
 {
   "name": "@swis/genui-widgets",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Standalone Vue 3 widget renderer compatible with OpenAI ChatKit widget JSON.",
   "repository": {
     "type": "git",
