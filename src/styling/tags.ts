@@ -1,3 +1,6 @@
+import { h } from 'vue';
+import type { VNode } from 'vue';
+
 const ALLOWED_TAGS = new Set(
   (
     'a abbr article aside b blockquote button cite code dd del div dl dt em fieldset figcaption figure footer ' +
@@ -6,6 +9,7 @@ const ALLOWED_TAGS = new Set(
   ).split(' '),
 );
 
-export function resolveTag(tag: unknown, fallback: string): string {
-  return typeof tag === 'string' && ALLOWED_TAGS.has(tag) ? tag : fallback;
+// An element instead of a tag name, because Vue first looks up a name among the components of the host app.
+export function resolveElement(tag: unknown, fallback: string): VNode {
+  return h(typeof tag === 'string' && ALLOWED_TAGS.has(tag) ? tag : fallback);
 }

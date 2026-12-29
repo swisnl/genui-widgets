@@ -2,7 +2,7 @@
     import { computed } from 'vue';
     import { useActionDispatcher } from '../composables/useActionDispatcher';
     import { cx } from '../styling/classes';
-    import { resolveTag } from '../styling/tags';
+    import { resolveElement } from '../styling/tags';
     import { semanticColorTokens, surfaceColorTokens } from '../styling/tokens';
     import { dimensionStyles, insetStyles, resolveRadius, resolveToken, toBaseSpace } from '../styling/styles';
     import type { WidgetAction } from '../types/widget';
@@ -189,7 +189,7 @@
 </script>
 
 <template>
-    <component :is="resolveTag(as, 'div')"
+    <component :is="resolveElement(as, 'div')"
                :class="classes"
                :style="styles"
                :tabindex="onClickAction ? 0 : null"

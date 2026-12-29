@@ -157,6 +157,73 @@ describe('resolveTemplate does not run script', () => {
   });
 });
 
+describe('resolveTemplate only reads own properties', () => {
+  let getterCalls = 0;
+
+  class Person {
+    name = 'Ada';
+
+    greet() {
+      return 'inherited';
+    }
+
+    slice() {
+      return 'inherited';
+    }
+
+    get secret() {
+      getterCalls += 1;
+      return 'inherited';
+    }
+  }
+
+  const person = Object.assign(new Person(), { job: 'Engineer' });
+  const parent = { city: 'inherited' };
+  const child = Object.assign(Object.create(parent), { name: 'Ada' }) as Record<string, unknown>;
+
+  beforeEach(() => {
+    getterCalls = 0;
+  });
+
+  it.each([
+    ['own property', 'person.name', 'Ada'],
+    ['inherited method', 'person.greet', null],
+    ['inherited method by key', 'person["greet"]', null],
+    ['inherited getter', 'person.secret', null],
+    ['inherited value', 'child.city', null],
+    ['constructor', 'person.constructor', null],
+    ['prototype', 'person.__proto__', null],
+    ['string constructor', '"".constructor', null],
+    ['array constructor', '[].constructor', null],
+    ['function member', 'format.call', null],
+    ['top-level constructor', 'constructor', null],
+    ['slice of an object with a slice method', 'person[:2]', { name: 'Ada', job: 'Engineer' }],
+    ['dictsort', 'child|dictsort', [['name', 'Ada']]],
+  ])('%s', (_name, source, expected) => {
+    expect(resolveTemplate(expression(source), { child, format: () => 'x', person })).toEqual({
+      type: 'Card',
+      x: expected,
+    });
+    expect(getterCalls).toBe(0);
+  });
+
+  it('loops over own properties', () => {
+    const template = '{"type":"Card","x":"{% for k, v in child %}{{ k }}={{ v }} {{ loop.length }}{% endfor %}"}';
+
+    expect(resolveTemplate(template, { child })).toEqual({ type: 'Card', x: 'name=Ada 1' });
+  });
+
+  it.each([
+    ['variable', '{{ a"b" }}', 'Invalid name'],
+    ['filter', '{{ 1|a"b" }}', 'Invalid name'],
+    ['set target', `{% set 'a"b' = 1 %}`, 'Invalid name'],
+    ['test', `{{ 1 is 'a"b' }}`, 'Invalid test name'],
+    ['called member', String.raw`{{ range["\\\"b"]() }}`, 'Invalid function name'],
+  ])('refuses an unsafe %s name', (_name, source, message) => {
+    expect(() => resolveTemplate(statement(source))).toThrow(message);
+  });
+});
+
 describe('resolveTemplate keeps ordinary templates working', () => {
   const context = () => ({
     date: new Date(0),
@@ -185,6 +252,9 @@ describe('resolveTemplate keeps ordinary templates working', () => {
     ['tags.join("-")', 'x-y-z'],
     ['tags.indexOf("y")', 1],
     ['tags[1:]', ['y', 'z']],
+    ['(title|safe)[:5]', 'Hello'],
+    ['missing[:5]', null],
+    ['price[:5]', 3.14159],
     ['tags.map(format)', ['<x>', '<y>', '<z>']],
     ['date.toISOString()', '1970-01-01T00:00:00.000Z'],
     ['scores.get("ada")', 1],
@@ -226,6 +296,7 @@ describe('resolveTemplate keeps ordinary templates working', () => {
       '{{ c.next() }}{{ c.next() }}{{ c.current }}{{ j() }}1{{ j() }}2',
       'abb1-2',
     ],
+    ['loop over a map', '', '{% for k, v in scores %}{{ k }}{{ v }}{% endfor %}', 'ada1'],
     ['loop over an object', '', '{% for k, v in helpers %}{{ loop.index }}{{ k }} {% endfor %}', '1suffix 2shout '],
     ['switch', '', '{% switch title %}{% case "Hello World" %}yes{% default %}no{% endswitch %}', 'yes'],
   ])('%s', (_name, setup, source, expected) => {

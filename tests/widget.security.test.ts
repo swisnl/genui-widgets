@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { createApp, h, nextTick } from 'vue';
+import DynamicWidget from '../src/components/DynamicWidget.vue';
 import { render } from '../src/render';
 import type { WidgetInstance } from '../src/types/instance';
 import type { WidgetTemplate } from '../src/types/widget';
@@ -137,6 +138,39 @@ describe('widget JSON only sets known props', () => {
     },
   );
 
+  it('renders an HTML element when the host app has a component with that name', () => {
+    const hostComponent = { name: 'Button', component: () => h('i', 'host') };
+
+    for (const type of ['Box', 'Row', 'Text', 'Title']) {
+      const container = document.createElement('div');
+      const app = createApp({
+        render: () => h(DynamicWidget, { template: { type, value: 'x', as: 'button' } as unknown as WidgetTemplate }),
+      });
+
+      app.component(hostComponent.name, hostComponent.component);
+      app.mount(container);
+
+      expect(container.firstElementChild?.localName, type).toBe('button');
+      app.unmount();
+    }
+  });
+
+  it.each(Object.entries(samples))('%s adds no classes from other props', (type, props) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const keys = [
+      'align', 'background', 'border', 'color', 'direction', 'fit', 'justify', 'position', 'radius', 'size', 'spacing',
+      'textAlign', 'variant', 'weight', 'wrap',
+    ];
+    const separators = [' ', '\t', '\n', '\f', '\r'];
+
+    for (const separator of separators) {
+      const extra = Object.fromEntries(keys.map((key) => [key, `md${separator}injected`]));
+
+      expect(mount({ type, ...props, ...extra }).querySelector('.injected')).toBeNull();
+    }
+    expect(mount({ type, ...props, size: ['md injected'] }).querySelector('.injected')).toBeNull();
+  });
+
   it('renders no icon for an inherited name', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -223,6 +257,22 @@ describe('widget JSON keeps its documented props', () => {
     }).firstElementChild!;
 
     expect(element.getAttributeNames().filter((name) => name !== 'class' && name !== 'style')).toEqual([]);
+  });
+
+  it('keeps its elements when the template changes', async () => {
+    const container = document.createElement('div');
+    const template = (value: string) =>
+      ({ type: 'Box', as: 'section', children: [{ type: 'Text', value }, { type: 'Input', name: 'q' }] }) as unknown as WidgetTemplate;
+    const widget = render(container, template('before'));
+    const elements = [...container.querySelectorAll('section, p, input')];
+
+    mounted.push(widget);
+    widget.update(template('after'));
+    await nextTick();
+
+    expect(container.querySelector('p')?.textContent).toContain('after');
+    expect([...container.querySelectorAll('section, p, input')]).toEqual(elements);
+    elements.forEach((element) => expect(container.contains(element)).toBe(true));
   });
 
   it('keeps Form a form', () => {

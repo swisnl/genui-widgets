@@ -66,7 +66,7 @@ function hasOwn(target: unknown, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(target, key);
 }
 
-function memberLookup(target: unknown, rawKey: unknown): unknown {
+export function memberLookup(target: unknown, rawKey: unknown): unknown {
   if (target === undefined || target === null || typeof target === 'function') {
     return undefined;
   }
@@ -128,8 +128,14 @@ function makeMacro(argNames: string[], kwargNames: string[], body: AnyFunction):
   };
 }
 
+function ownProperties(value: unknown): unknown {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.assign(Object.create(null), value)
+    : value;
+}
+
 function fromIterator(value: unknown): unknown {
-  return typeof value === 'function' ? [] : nunjucks.runtime.fromIterator(value);
+  return typeof value === 'function' ? [] : ownProperties(nunjucks.runtime.fromIterator(value));
 }
 
 const sandboxRuntime = {
@@ -263,7 +269,7 @@ export function createSandboxedEnvironment(): NunjucksEnvironment {
     lstripBlocks: true,
     trimBlocks: true,
   });
-  const { join, sum } = environment.filters;
+  const { dictsort, join, sum } = environment.filters;
 
   // The default loaders fetch templates from the host page.
   environment.loaders = [];
@@ -271,6 +277,7 @@ export function createSandboxedEnvironment(): NunjucksEnvironment {
   Object.setPrototypeOf(environment.filters, null);
   Object.setPrototypeOf(environment.tests, null);
 
+  environment.addFilter('dictsort', (value, ...options) => dictsort(ownProperties(value), ...options));
   environment.addFilter('join', (items, separator, attribute) =>
     join(attribute ? readAttributes(items, attribute) : items, separator),
   );

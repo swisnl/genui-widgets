@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { camelize, computed } from 'vue';
-import type { Component } from 'vue';
 import { resolveTemplate } from '../template';
+import { widgetRegistry } from '../widgetRegistry';
 import type { TemplateContext, WidgetTemplate, WidgetTemplateSource } from '../types/widget';
 
 const props = withDefaults(
@@ -34,29 +34,6 @@ function trackReactiveValue(value: unknown, seen = new Set<unknown>()): void {
   }
 }
 
-// Load sibling widgets eagerly
-const modules = import.meta.glob('./*.vue', { eager: true }) as Record<string, { default: Component }>;
-const widgets = new Map<string, Component>();
-
-for (const path in modules) {
-  const name = path.split('/').pop()?.replace('.vue', '');
-
-  if (name && name !== 'DynamicWidget') {
-    widgets.set(name, modules[path].default);
-  }
-}
-
-// These render a Box and hand it every prop they do not declare themselves.
-const BOX_WIDGETS = new Set(['Row', 'Col', 'ListView', 'ListViewItem', 'Form']);
-
-function declaredProps(type: string): string[] {
-  return Object.keys((widgets.get(type) as { props?: object } | undefined)?.props ?? {});
-}
-
-function allowedProps(type: string): Set<string> {
-  return new Set([...declaredProps(type), ...(BOX_WIDGETS.has(type) ? declaredProps('Box') : [])]);
-}
-
 function isAccessibilityAttribute(name: string, value: unknown): boolean {
   return /^(?:role|aria-[a-z]+)$/.test(name) && ['string', 'number', 'boolean'].includes(typeof value);
 }
@@ -70,11 +47,10 @@ const resolvedTemplate = computed<WidgetTemplate>(() => {
   return resolveTemplate(props.template, props.templateContext);
 });
 
-const componentToRender = computed(() => widgets.get(resolvedTemplate.value.type));
+const widget = computed(() => widgetRegistry.get(resolvedTemplate.value.type));
 
 const componentProps = computed(() => {
   const { type, key, ...template } = resolvedTemplate.value;
-  const allowed = allowedProps(type);
   const result: Record<string, unknown> = {};
 
   if (typeof key === 'string' || typeof key === 'number') {
@@ -85,7 +61,7 @@ const componentProps = computed(() => {
   for (const [name, value] of Object.entries(template)) {
     const prop = type === 'Button' && name === 'style' ? 'legacyStyle' : camelize(name);
 
-    if (allowed.has(prop)) {
+    if (widget.value?.props.has(prop)) {
       result[prop] = value;
     } else if (isAccessibilityAttribute(name, value)) {
       result[name] = value;
@@ -98,8 +74,8 @@ const componentProps = computed(() => {
 
 <template>
   <component
-    :is="componentToRender"
-    v-if="componentToRender"
+    :is="widget.component"
+    v-if="widget"
     v-bind="componentProps"
   >
     <template v-if="resolvedTemplate.children && resolvedTemplate.children.length > 0">

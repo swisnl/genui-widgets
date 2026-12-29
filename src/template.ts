@@ -1,24 +1,12 @@
-import { createSandboxedEnvironment, renderSandboxed } from './templateSandbox';
+import { createSandboxedEnvironment, memberLookup, renderSandboxed } from './templateSandbox';
 import type { TemplateContext, WidgetTemplate, WidgetTemplateSource } from './types/widget';
 
 const templateEnvironment = createSandboxedEnvironment();
 
 function sliceValue(value: unknown, start?: number, end?: number): unknown {
-  if (value == null) {
-    return value;
-  }
+  const slice = memberLookup(value, 'slice');
 
-  if (
-    typeof value === 'string' ||
-    Array.isArray(value) ||
-    (typeof value === 'object' &&
-      'slice' in value &&
-      typeof (value as { slice?: unknown }).slice === 'function')
-  ) {
-    return (value as { slice(start?: number, end?: number): unknown }).slice(start, end);
-  }
-
-  return value;
+  return typeof slice === 'function' ? slice(start, end) : value;
 }
 
 templateEnvironment.addFilter('tojson', (value: unknown, indentation?: unknown) => {
