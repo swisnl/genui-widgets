@@ -194,6 +194,37 @@ describe('widget JSON keeps its documented props', () => {
     expect(mount({ type, value: 'x', as: tag }).firstElementChild?.localName).toBe(tag);
   });
 
+  it.each(Object.entries(samples))('%s keeps role and aria attributes', (type, props) => {
+    const element = mount({
+      type,
+      ...props,
+      role: 'group',
+      'aria-label': '"><b>Offer</b>',
+      'aria-hidden': true,
+      'aria-level': 2,
+    }).firstElementChild!;
+
+    expect(element.getAttribute('role')).toBe('group');
+    expect(element.getAttribute('aria-label')).toBe('"><b>Offer</b>');
+    expect(element.getAttribute('aria-hidden')).toBe('true');
+    expect(element.getAttribute('aria-level')).toBe('2');
+  });
+
+  it('only keeps aria attributes with a plain name and value', () => {
+    const element = mount({
+      type: 'Box',
+      role: { toString: 'x' },
+      'aria-label': ['x'],
+      'aria-': 'x',
+      'aria-x onclick': 'x',
+      '^aria-label': 'x',
+      '.aria-label': 'x',
+      'ARIA-LABEL': 'x',
+    }).firstElementChild!;
+
+    expect(element.getAttributeNames().filter((name) => name !== 'class' && name !== 'style')).toEqual([]);
+  });
+
   it('keeps Form a form', () => {
     expect(mount({ type: 'Form' }).firstElementChild?.localName).toBe('form');
   });

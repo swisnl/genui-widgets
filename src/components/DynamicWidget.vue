@@ -57,6 +57,10 @@ function allowedProps(type: string): Set<string> {
   return new Set([...declaredProps(type), ...(BOX_WIDGETS.has(type) ? declaredProps('Box') : [])]);
 }
 
+function isAccessibilityAttribute(name: string, value: unknown): boolean {
+  return /^(?:role|aria-[a-z]+)$/.test(name) && ['string', 'number', 'boolean'].includes(typeof value);
+}
+
 const resolvedTemplate = computed<WidgetTemplate>(() => {
   if (typeof props.template !== 'string') {
     trackReactiveValue(props.template);
@@ -83,6 +87,8 @@ const componentProps = computed(() => {
 
     if (allowed.has(prop)) {
       result[prop] = value;
+    } else if (isAccessibilityAttribute(name, value)) {
+      result[name] = value;
     }
   }
 
