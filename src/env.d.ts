@@ -13,19 +13,69 @@ declare module 'nunjucks/browser/nunjucks.js' {
     trimBlocks?: boolean;
   }
 
-  export type NunjucksFilter = (value: unknown, ...args: unknown[]) => unknown;
-  export type NunjucksGlobal = (...args: unknown[]) => unknown;
+  export type NunjucksFunction = (...args: unknown[]) => unknown;
 
-  export class Environment {
-    constructor(loaders?: unknown, options?: NunjucksEnvironmentOptions);
-    addFilter(name: string, filter: NunjucksFilter): void;
-    addGlobal(name: string, value: NunjucksGlobal | unknown): void;
-    renderString(template: string, context?: Record<string, unknown>): string;
+  export interface NunjucksEnvironment {
+    opts: NunjucksEnvironmentOptions;
+    loaders: unknown[];
+    globals: Record<string, unknown>;
+    filters: Record<string, NunjucksFunction>;
+    tests: Record<string, NunjucksFunction>;
+    addFilter(name: string, filter: NunjucksFunction): void;
+    addGlobal(name: string, value: unknown): void;
+  }
+
+  export interface NunjucksRenderContext {
+    ctx: Record<string, unknown>;
+    env: NunjucksEnvironment;
+  }
+
+  export interface NunjucksFrame {
+    lookup(name: string): unknown;
+  }
+
+  export interface NunjucksNode {
+    typename: string;
+    value?: unknown;
+    children?: NunjucksNode[];
+    [field: string]: unknown;
+  }
+
+  export interface NunjucksRuntime {
+    SafeString: new (value: string) => object;
+    callWrap(target: unknown, name: string, context: unknown, args: unknown[]): unknown;
+    contextOrFrameLookup(context: NunjucksRenderContext, frame: NunjucksFrame, name: string): unknown;
+    fromIterator(value: unknown): unknown;
+    makeMacro(argNames: string[], kwargNames: string[], body: NunjucksFunction): NunjucksFunction;
+    memberLookup(target: unknown, key: unknown): unknown;
+  }
+
+  export interface NunjucksTemplate {
+    rootRenderFunc: (
+      env: NunjucksEnvironment,
+      context: NunjucksRenderContext,
+      frame: NunjucksFrame,
+      runtime: NunjucksRuntime,
+      callback: NunjucksFunction,
+    ) => void;
+    render(context: Record<string, unknown>): string;
   }
 
   interface NunjucksModule {
-    Environment: typeof Environment;
-    renderString(template: string, context?: Record<string, unknown>): string;
+    Environment: new (loaders?: unknown, options?: NunjucksEnvironmentOptions) => NunjucksEnvironment;
+    Template: new (
+      source: string,
+      environment: NunjucksEnvironment,
+      path?: string,
+      eagerCompile?: boolean,
+    ) => NunjucksTemplate;
+    lib: {
+      _prettifyError(path: string | undefined, withInternals: boolean, error: unknown): Error;
+    };
+    parser: {
+      parse(source: string, extensions: unknown[], options: NunjucksEnvironmentOptions): NunjucksNode;
+    };
+    runtime: NunjucksRuntime;
   }
 
   const nunjucks: NunjucksModule;

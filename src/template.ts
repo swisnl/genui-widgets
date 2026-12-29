@@ -1,11 +1,7 @@
-import nunjucks from 'nunjucks/browser/nunjucks.js';
+import { createSandboxedEnvironment, renderSandboxed } from './templateSandbox';
 import type { TemplateContext, WidgetTemplate, WidgetTemplateSource } from './types/widget';
 
-const templateEnvironment = new nunjucks.Environment(undefined, {
-  autoescape: false,
-  lstripBlocks: true,
-  trimBlocks: true,
-});
+const templateEnvironment = createSandboxedEnvironment();
 
 function sliceValue(value: unknown, start?: number, end?: number): unknown {
   if (value == null) {
@@ -118,7 +114,11 @@ export function resolveTemplate(
     return template;
   }
 
-  const rendered = templateEnvironment.renderString(normalizeJinjaCompatibility(template), context);
+  const rendered = renderSandboxed(
+    templateEnvironment,
+    normalizeJinjaCompatibility(template),
+    context,
+  );
 
   try {
     return assertWidgetTemplate(JSON.parse(rendered));
