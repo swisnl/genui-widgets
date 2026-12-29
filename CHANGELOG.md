@@ -14,6 +14,7 @@ All notable changes to `genui-widgets` will be documented in this file.
 - Requires `dompurify` 3.5 or higher
 
 ### Fixed
+- The standalone browser build `dist/genui-widgets.js` no longer fails with `process is not defined`
 - Stricter handling of HTML in `Markdown`
 - Stricter handling of widget props, tags and types
 - Stricter handling of member access and names in Jinja templates
