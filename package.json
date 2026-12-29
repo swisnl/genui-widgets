@@ -34,7 +34,7 @@
     "vue": "^3.5"
   },
   "dependencies": {
-    "dompurify": "^3.3",
+    "dompurify": "^3.5",
     "marked": "^17.0",
     "nunjucks": "^3.2.4"
   },
@@ -47,6 +47,7 @@
     "eslint-plugin-vue": "^10.5.1",
     "globals": "^16.4.0",
     "happy-dom": "^20.8",
+    "jsdom": "^29.1.1",
     "playwright": "^1.58.2",
     "sass": "^1.98",
     "typescript": "^5.9",
