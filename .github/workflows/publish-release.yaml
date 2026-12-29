@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - '*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish to npm (for example 1.2.2)'
+        required: true
 
 permissions:
   contents: write
@@ -14,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -23,12 +30,17 @@ jobs:
       - name: Create tarball
         run: npm pack
 
+      # Publish before touching the GitHub release: a release that was already
+      # published by hand is immutable, and a failed asset upload must not stop
+      # the package from reaching npm.
+      - name: Publish to npm with provenance
+        run: npm publish --provenance --access public
+
       - name: Release (GitHub)
+        if: github.event_name == 'push'
+        continue-on-error: true
         uses: softprops/action-gh-release@v1
         with:
           draft: true
           fail_on_unmatched_files: true
           files: '*.tgz'
-
-      - name: Publish to npm with provenance
-        run: npm publish --provenance --access public
