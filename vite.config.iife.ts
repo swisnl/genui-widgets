@@ -4,6 +4,9 @@ import { cspSafeNunjucks } from './vite.csp';
 
 export default defineConfig({
   plugins: [vue(), cspSafeNunjucks()],
+  define: {
+    'process.env.NODE_ENV': JSON.stringify('production'),
+  },
   build: {
     lib: {
       entry: 'src/index.ts',

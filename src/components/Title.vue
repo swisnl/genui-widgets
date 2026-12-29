@@ -1,6 +1,7 @@
 <script setup lang="ts">
     import { computed } from 'vue';
     import { blockVariant, cx } from '../styling/classes';
+    import { resolveElement } from '../styling/tags';
     import { textStyles } from '../styling/text';
 
     const props = defineProps({
@@ -56,7 +57,7 @@
 </script>
 
 <template>
-    <component :is="as"
+    <component :is="resolveElement(as, 'h2')"
                :class="classes"
                :style="styles"
     >

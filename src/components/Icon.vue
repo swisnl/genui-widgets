@@ -143,7 +143,7 @@
     const iconComponent = computed(() => {
         // Fallback to HelpCircle or similar if not found?
         // For now, return the component if it exists.
-        return icons[props.name] || icons.HelpCircle;
+        return Object.prototype.hasOwnProperty.call(icons, props.name) ? icons[props.name] : undefined;
     });
 
     const classes = computed(() => {

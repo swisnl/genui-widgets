@@ -1,28 +1,12 @@
-import nunjucks from 'nunjucks/browser/nunjucks.js';
+import { createSandboxedEnvironment, memberLookup, renderSandboxed } from './templateSandbox';
 import type { TemplateContext, WidgetTemplate, WidgetTemplateSource } from './types/widget';
 
-const templateEnvironment = new nunjucks.Environment(undefined, {
-  autoescape: false,
-  lstripBlocks: true,
-  trimBlocks: true,
-});
+const templateEnvironment = createSandboxedEnvironment();
 
 function sliceValue(value: unknown, start?: number, end?: number): unknown {
-  if (value == null) {
-    return value;
-  }
+  const slice = memberLookup(value, 'slice');
 
-  if (
-    typeof value === 'string' ||
-    Array.isArray(value) ||
-    (typeof value === 'object' &&
-      'slice' in value &&
-      typeof (value as { slice?: unknown }).slice === 'function')
-  ) {
-    return (value as { slice(start?: number, end?: number): unknown }).slice(start, end);
-  }
-
-  return value;
+  return typeof slice === 'function' ? slice(start, end) : value;
 }
 
 templateEnvironment.addFilter('tojson', (value: unknown, indentation?: unknown) => {
@@ -118,7 +102,11 @@ export function resolveTemplate(
     return template;
   }
 
-  const rendered = templateEnvironment.renderString(normalizeJinjaCompatibility(template), context);
+  const rendered = renderSandboxed(
+    templateEnvironment,
+    normalizeJinjaCompatibility(template),
+    context,
+  );
 
   try {
     return assertWidgetTemplate(JSON.parse(rendered));

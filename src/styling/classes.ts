@@ -40,6 +40,11 @@ export function cx(...inputs: ClassInput[]): string[] {
   return classes;
 }
 
+// A value with whitespace would add classes of its own.
+function singleClass(name: string): string | undefined {
+  return /\s/.test(name) ? undefined : name;
+}
+
 export function blockVariant(
   block: string,
   variant: string,
@@ -49,7 +54,7 @@ export function blockVariant(
     return undefined;
   }
 
-  return `${block}--${variant}-${value}`;
+  return singleClass(`${block}--${variant}-${value}`);
 }
 
 export function blockModifier(
@@ -60,5 +65,5 @@ export function blockModifier(
     return undefined;
   }
 
-  return `${block}--${modifier}`;
+  return singleClass(`${block}--${modifier}`);
 }

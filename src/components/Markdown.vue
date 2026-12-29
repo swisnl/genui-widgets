@@ -2,7 +2,7 @@
 
     import { computed } from 'vue';
     import { marked } from 'marked';
-    import DOMPurify from 'dompurify';
+    import { sanitizeMarkdownHtml } from '../markdownSanitizer';
 
     const props = defineProps({
         value: {
@@ -23,8 +23,7 @@
             /\[(https?:\/\/[^\]\s]+)]((?:\[[^\]]+])*)/g,
             (_, url, refs) => refs ? `${url} ${refs}` : url
         );
-        const rawHtml = marked.parse(normalized);
-        return DOMPurify.sanitize(rawHtml);
+        return sanitizeMarkdownHtml(marked.parse(normalized, { async: false }));
     });
 
 </script>

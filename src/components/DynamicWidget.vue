@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import type { Component } from 'vue';
+import { camelize, computed } from 'vue';
 import { resolveTemplate } from '../template';
+import { widgetRegistry } from '../widgetRegistry';
 import type { TemplateContext, WidgetTemplate, WidgetTemplateSource } from '../types/widget';
 
 const props = withDefaults(
@@ -34,16 +34,8 @@ function trackReactiveValue(value: unknown, seen = new Set<unknown>()): void {
   }
 }
 
-// Load sibling widgets eagerly
-const modules = import.meta.glob('./*.vue', { eager: true }) as Record<string, { default: Component }>;
-const widgets: Record<string, Component> = {};
-
-for (const path in modules) {
-  const name = path.split('/').pop()?.replace('.vue', '');
-
-  if (name !== 'DynamicWidget') {
-    widgets[name ?? ''] = modules[path].default;
-  }
+function isAccessibilityAttribute(name: string, value: unknown): boolean {
+  return /^(?:role|aria-[a-z]+)$/.test(name) && ['string', 'number', 'boolean'].includes(typeof value);
 }
 
 const resolvedTemplate = computed<WidgetTemplate>(() => {
@@ -55,26 +47,35 @@ const resolvedTemplate = computed<WidgetTemplate>(() => {
   return resolveTemplate(props.template, props.templateContext);
 });
 
-const componentToRender = computed(() => widgets[resolvedTemplate.value.type]);
+const widget = computed(() => widgetRegistry.get(resolvedTemplate.value.type));
 
 const componentProps = computed(() => {
-  const template = { ...resolvedTemplate.value };
+  const { type, key, ...template } = resolvedTemplate.value;
+  const result: Record<string, unknown> = {};
 
-  if (template.type === 'Button' && 'style' in template) {
-    template.legacyStyle = template.style;
-    delete template.style;
+  if (typeof key === 'string' || typeof key === 'number') {
+    result.key = key;
   }
 
-  delete template.type;
-  delete template.children;
-  return template;
+  // Anything else would end up on the DOM element, where names such as `innerHTML` run script.
+  for (const [name, value] of Object.entries(template)) {
+    const prop = type === 'Button' && name === 'style' ? 'legacyStyle' : camelize(name);
+
+    if (widget.value?.props.has(prop)) {
+      result[prop] = value;
+    } else if (isAccessibilityAttribute(name, value)) {
+      result[name] = value;
+    }
+  }
+
+  return result;
 });
 </script>
 
 <template>
   <component
-    :is="componentToRender"
-    v-if="componentToRender"
+    :is="widget.component"
+    v-if="widget"
     v-bind="componentProps"
   >
     <template v-if="resolvedTemplate.children && resolvedTemplate.children.length > 0">

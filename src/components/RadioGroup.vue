@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
     import { useActionDispatcher } from '../composables/useActionDispatcher';
+    import { blockModifier } from '../styling/classes';
     import type { WidgetAction } from '../types/widget';
 
     const props = defineProps({
@@ -56,7 +57,7 @@
 <template>
     <div
         class="genui-radio-group"
-        :class="[`genui-radio-group--${direction}`]"
+        :class="blockModifier('genui-radio-group', direction)"
         role="radiogroup"
         :aria-label="ariaLabel"
     >

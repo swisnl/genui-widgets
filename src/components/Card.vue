@@ -1,6 +1,7 @@
 <script setup lang="ts">
     import Box from './Box.vue';
     import Button from './Button.vue';
+    import { blockModifier } from '../styling/classes';
 
     const props = defineProps({
         size: {
@@ -36,7 +37,7 @@
     <div class="genui-card-wrapper">
         <Box
             class="genui-card"
-            :class="`genui-card--${size}`"
+            :class="blockModifier('genui-card', size)"
             :background="background"
             :radius="radius"
             :padding="padding"
