@@ -1,6 +1,7 @@
 <script setup lang="ts">
     import { computed, ref, onMounted, nextTick } from 'vue';
     import { blockVariant, cx } from '../styling/classes';
+    import { resolveTag } from '../styling/tags';
     import { textStyles } from '../styling/text';
 
     const props = defineProps({
@@ -98,7 +99,7 @@
     >{{ value }}</textarea>
     <component
         v-else
-        :is="as"
+        :is="resolveTag(as, 'p')"
         :class="classes"
         :style="styles"
     >

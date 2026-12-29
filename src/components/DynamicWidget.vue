@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { camelize, computed } from 'vue';
 import type { Component } from 'vue';
 import { resolveTemplate } from '../template';
 import type { TemplateContext, WidgetTemplate, WidgetTemplateSource } from '../types/widget';
@@ -36,14 +36,25 @@ function trackReactiveValue(value: unknown, seen = new Set<unknown>()): void {
 
 // Load sibling widgets eagerly
 const modules = import.meta.glob('./*.vue', { eager: true }) as Record<string, { default: Component }>;
-const widgets: Record<string, Component> = {};
+const widgets = new Map<string, Component>();
 
 for (const path in modules) {
   const name = path.split('/').pop()?.replace('.vue', '');
 
-  if (name !== 'DynamicWidget') {
-    widgets[name ?? ''] = modules[path].default;
+  if (name && name !== 'DynamicWidget') {
+    widgets.set(name, modules[path].default);
   }
+}
+
+// These render a Box and hand it every prop they do not declare themselves.
+const BOX_WIDGETS = new Set(['Row', 'Col', 'ListView', 'ListViewItem', 'Form']);
+
+function declaredProps(type: string): string[] {
+  return Object.keys((widgets.get(type) as { props?: object } | undefined)?.props ?? {});
+}
+
+function allowedProps(type: string): Set<string> {
+  return new Set([...declaredProps(type), ...(BOX_WIDGETS.has(type) ? declaredProps('Box') : [])]);
 }
 
 const resolvedTemplate = computed<WidgetTemplate>(() => {
@@ -55,19 +66,27 @@ const resolvedTemplate = computed<WidgetTemplate>(() => {
   return resolveTemplate(props.template, props.templateContext);
 });
 
-const componentToRender = computed(() => widgets[resolvedTemplate.value.type]);
+const componentToRender = computed(() => widgets.get(resolvedTemplate.value.type));
 
 const componentProps = computed(() => {
-  const template = { ...resolvedTemplate.value };
+  const { type, key, ...template } = resolvedTemplate.value;
+  const allowed = allowedProps(type);
+  const result: Record<string, unknown> = {};
 
-  if (template.type === 'Button' && 'style' in template) {
-    template.legacyStyle = template.style;
-    delete template.style;
+  if (typeof key === 'string' || typeof key === 'number') {
+    result.key = key;
   }
 
-  delete template.type;
-  delete template.children;
-  return template;
+  // Anything else would end up on the DOM element, where names such as `innerHTML` run script.
+  for (const [name, value] of Object.entries(template)) {
+    const prop = type === 'Button' && name === 'style' ? 'legacyStyle' : camelize(name);
+
+    if (allowed.has(prop)) {
+      result[prop] = value;
+    }
+  }
+
+  return result;
 });
 </script>
 
